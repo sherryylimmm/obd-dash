@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>OBD Dash</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a8380f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OBD Dash">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#e8ecef;--panel:#f6f8f9;--ink:#14181c;--mute:#5b6770;--line:#c9d1d7;--accent:#b4540a;--warn:#c01f2f;--ok:#1f7a4d;--btn:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1115;--panel:#161c23;--ink:#eef1f4;--mute:#8f9ba6;--line:#28313b;--accent:#ffb020;--warn:#ff5a5f;--ok:#4cc38a;--btn:#0d1115;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1115;--panel:#161c23;--ink:#eef1f4;--mute:#8f9ba6;--line:#28313b;--accent:#ffb020;--warn:#ff5a5f;--ok:#4cc38a;--btn:#0d1115;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 16px 110px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+h1{font-size:22px;margin:0}
+h2{font-size:19px;margin:22px 0 8px}
+#status{color:var(--mute);font-size:15px}
+#status.on{color:var(--ok)}
+button{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--btn)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#err{color:var(--warn);min-height:1.4em;margin:6px 0 0}
+#alert{display:none;background:var(--warn);color:#fff;border-radius:8px;padding:10px 14px;margin:8px 0;font-weight:600}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.hero{margin:12px 0}
+.speed{display:flex;align-items:baseline;gap:8px}
+#spd{font-size:112px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.speed small{font-size:22px;color:var(--mute)}
+.rpmline{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute)}
+#rpm{font-size:28px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:repeat(28,1fr);gap:3px}
+.seg i{height:16px;border-radius:2px;background:var(--line)}
+.seg i.on{background:var(--accent)}.seg i.on.red{background:var(--warn)}
+body.hud .hero{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;transform:scaleX(-1);border:0}
+body.hud #spd{font-size:34vw}
+body.hud .seg i{background:#333}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile.warn{border-color:var(--warn)}.tile.warn .v{color:var(--warn)}
+.l{color:var(--mute);font-size:15px}
+.v{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.stats .v{font-size:26px}
+.score{font-size:64px;font-weight:700;line-height:1}
+.unit{display:flex;gap:8px;margin:12px 0 0;color:var(--mute);align-items:center;font-size:15px;flex-wrap:wrap}
+.unit button{padding:6px 12px;min-height:36px}
+.unit button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;padding:0;margin:8px 0}
+li{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+li b{min-width:68px;font-size:20px}
+li .grow{flex:1}
+.note{color:var(--mute);font-size:15px}
+.ok{color:var(--ok)}.bad{color:var(--warn)}
+input{font:inherit;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;width:110px;min-height:44px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav button{border:0;border-radius:0;background:none;min-height:56px;color:var(--mute)}
+nav button[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+section[hidden]{display:none}
+@media (max-width:380px){#spd{font-size:88px}}
+:root{--disp:'Orbitron','Arial Black',sans-serif;--bg:#fff7f0;--glass:rgba(255,255,255,.62);--edge:rgba(255,255,255,.75);--panel:rgba(255,255,255,.75);--ink:#2b1409;--mute:#6b4a3a;--line:rgba(120,60,30,.2);--accent:#c2410c;--warn:#c01f2f;--ok:#1f7a4d;--btn:#fff;--grad:linear-gradient(165deg,#6b250e 0%,#a8380f 45%,#d4581c 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#1a0c07;--glass:rgba(34,18,12,.55);--edge:rgba(255,190,150,.2);--panel:rgba(40,22,14,.85);--ink:#fbeee4;--mute:#c9a58f;--line:rgba(255,190,150,.18);--accent:#ff8a3d;--warn:#ff6b6b;--ok:#4cc38a;--btn:#1a0c07;--grad:linear-gradient(165deg,#140804 0%,#3d1608 50%,#7a2d0e 100%);color-scheme:dark}}
+:root[data-theme='dark']{--bg:#1a0c07;--glass:rgba(34,18,12,.55);--edge:rgba(255,190,150,.2);--panel:rgba(40,22,14,.85);--ink:#fbeee4;--mute:#c9a58f;--line:rgba(255,190,150,.18);--accent:#ff8a3d;--warn:#ff6b6b;--ok:#4cc38a;--btn:#1a0c07;--grad:linear-gradient(165deg,#140804 0%,#3d1608 50%,#7a2d0e 100%);color-scheme:dark}
+body{background-color:#a8380f;background-image:var(--grad);background-attachment:fixed;color:var(--ink);font-family:'Exo 2',system-ui,sans-serif;min-height:100vh}
+h1,h2,#status{color:#fff}h1{font:700 20px var(--disp);letter-spacing:.5px}h2{font:700 15px var(--disp);letter-spacing:.5px}#status{opacity:.92}
+.card,.tile,ul,.unit,nav,button{-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.card,.tile,ul,.unit,nav{background:var(--glass);border:1px solid var(--edge);box-shadow:0 10px 32px rgba(50,15,4,.28),inset 0 1px 0 rgba(255,255,255,.5);color:var(--ink)}
+.card,ul{border-radius:20px}.tile{border-radius:16px}ul{padding:4px 16px}li:last-child{border-bottom:0}
+.unit{border-radius:999px;padding:4px 10px;width:fit-content;max-width:100%;color:var(--ink)}
+.note{color:rgba(255,255,255,.92)}.card .note,.card .l,ul .note{color:var(--mute)}
+#err,#err2{color:#fff;font-weight:600}#alert{border-radius:14px;border:1px solid rgba(255,255,255,.4)}
+button{border-radius:999px;background:var(--glass);border:1px solid var(--edge);color:var(--ink);font-family:inherit;box-shadow:0 4px 14px rgba(50,15,4,.18)}
+button.primary{background:linear-gradient(135deg,#ff9a4d,#c2410c);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(90,25,5,.4)}
+button.danger{background:linear-gradient(135deg,#ff7b7b,#d62839);border-color:transparent;color:#fff}
+input{border-radius:12px;border:1px solid var(--edge);font-family:inherit}
+nav{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:4px;border-radius:24px}
+nav button{border-radius:18px;min-height:52px;box-shadow:none;background:none;border:0;font-weight:600}
+nav button[aria-current='page']{background:rgba(255,255,255,.4);color:var(--accent);box-shadow:none}
+.hero{padding:8px 6px}.dials{display:grid;grid-template-columns:1.15fr 1fr;gap:2px}.dial{width:100%;height:auto;display:block}
+.tl{font:600 8.5px var(--disp);fill:var(--ink);text-anchor:middle;opacity:.85}
+.tk{stroke:var(--ink);stroke-width:1.2;opacity:.5;stroke-linecap:round}.tk.mj{stroke-width:2.6;opacity:.9}.tk.rd{stroke:var(--warn);opacity:1}
+.nd{fill:var(--accent);transform-origin:100px 100px;transform:rotate(-135deg);transition:transform .25s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.hub{fill:var(--panel);stroke:var(--accent);stroke-width:3}
+.big,#spd,#rpm{font:700 24px var(--disp);letter-spacing:0;line-height:1;fill:var(--ink);text-anchor:middle}.u2{font:600 9px 'Exo 2',sans-serif;fill:var(--mute);text-anchor:middle}
+.v{font-family:var(--disp);font-weight:700}.tile .v{font-size:clamp(17px,5.4vw,23px);margin-top:2px}.stats .v{font-size:15px}.score{font:700 56px var(--disp)}li b{font-family:var(--disp);font-size:16px}
+body.hud{--ink:#fff;--mute:#ccc}body.hud #dR{display:none}body.hud #dS{width:92vw;margin:0 auto}body.hud .dials{display:block}body.hud #spd{font-size:24px}
+@media (prefers-reduced-motion:reduce){.nd{transition:none}}
+:root{--disp:'Manrope',system-ui,sans-serif}body{font-family:'Manrope',system-ui,sans-serif}h1,h2{letter-spacing:0}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;padding:6px 2px;min-height:58px}
+.l .ic{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+.big2{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;align-items:end;padding:6px 8px 4px}
+.num small{font:600 15px var(--disp);color:var(--mute)}
+#spd{font:800 84px/1 var(--disp);letter-spacing:-2px}#rpm{font:800 38px/1 var(--disp);letter-spacing:-1px}
+.v,#spd,#rpm{font-variant-numeric:tabular-nums}
+.tile .v{font-size:clamp(20px,6vw,28px)}.stats .v{font-size:17px}.score{font:800 56px var(--disp)}
+.hero .seg{margin:12px 8px 6px}
+body.hud #spd{font-size:34vw}body.hud .big2{display:block;text-align:center}body.hud #rpm{font-size:12vw}body.hud .num small{color:#ccc}
+@media (max-width:380px){#spd{font-size:68px}}
+.bar{position:relative}.bar b{border-radius:3px}.bar.z{overflow:visible;margin-top:10px}
+.bar.z u{position:absolute;top:-3px;bottom:-3px;border:2px solid var(--ok);border-radius:4px;background:rgba(76,195,138,.25);text-decoration:none;z-index:2}
+.ideal{font-size:12px;font-weight:600;color:var(--mute);margin-top:6px}.tile.in .ideal{color:var(--ok);font-weight:800}
+:root{--amber:#9a5b00}@media (prefers-color-scheme:dark){:root:not([data-theme='light']){--amber:#ffc24d}}:root[data-theme='dark']{--amber:#ffc24d}
+.hc{display:flex;gap:14px;align-items:center}.dot{width:16px;height:16px;border-radius:50%;flex:none;background:var(--mute)}.l1 .dot{background:var(--ok)}.l2 .dot{background:var(--amber)}.l3 .dot{background:var(--warn)}.ht{font:800 20px var(--disp)}
+li.cd{display:block}.cd .nm{font-weight:700;margin:4px 0 2px}
+.chip{display:inline-block;font:700 12px var(--disp);border-radius:999px;padding:2px 10px;border:1.5px solid currentColor;vertical-align:2px}.chip.s0{color:var(--ok)}.chip.s1{color:var(--amber)}.chip.s2{color:var(--warn)}
+details.card summary{cursor:pointer;min-height:24px}.lr{padding:10px 0;border-top:1px solid var(--line)}.lr .chip{margin-right:8px}
+.cr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.cr span{flex:1}.cr button{min-height:36px;padding:2px 12px}
+select,textarea{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:12px;padding:8px 10px;min-height:44px}textarea{width:100%;margin-top:10px;font:14px/1.4 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>OBD Dash</h1><div id="status">Not connected</div></div>
+ <button id="th" aria-label="Change theme">Auto</button>
+</header>
+<div id="alert" role="alert"></div>
+
+<section id="p-live">
+ <div class="row"><button class="primary" id="conn">Connect scanner</button><button id="demo">Try demo</button><button id="hudb">HUD</button></div>
+ <div id="err" role="status"></div>
+ <div class='card' id='hc' aria-live='polite'></div>
+ <div class="card hero" id="hero" aria-label="Speed and engine speed">
+  <div class="big2"><div><div class="l">Speed</div><div class="num"><span id="spd">--</span> <small id="spdu">km/h</small></div></div><div><div class="l">Engine speed</div><div class="num"><span id="rpm">--</span> <small>rpm</small></div></div></div>
+  <div class="seg" id="seg" aria-hidden="true"></div>
+ </div>
+ <div class="grid" id="grid"></div>
+ <div class="unit">Units
+  <button id="uS" aria-pressed="true">km/h</button><button id="uM" aria-pressed="false">mph</button>
+  <button id="uC" aria-pressed="true">°C</button><button id="uF" aria-pressed="false">°F</button>
+ </div>
+ <p class="note">HUD mirrors the speed for windshield projection. Tap it to exit.</p>
+ <div class="card"><b>Which scanner works?</b>
+  <p class="note">A Bluetooth LE (“Bluetooth 4.0”) ELM327-style adapter, with Chrome on Android. iPhones can’t use Bluetooth in the browser. Readings the car doesn’t report stay at “--”.</p></div>
+ <details class='card'><summary><b>What do these readings mean?</b></summary><div id='gl'></div></details>
+</section>
+
+<section id="p-trips" hidden>
+ <div class="card">
+  <div class="l">Driving score, this trip</div><div class="score" id="sc">--</div>
+  <div class="stats" id="ts"></div>
+  <div class="row" style="margin-top:12px"><button id="endt">End trip</button>
+   <label class="l">Fuel price per liter <input id="price" type="number" inputmode="decimal" min="0" step="0.5"></label></div>
+  <p class="note">Fuel is estimated from airflow and assumes a gasoline engine, so treat cost as a guide. A trip starts when you connect.</p>
+ </div>
+ <div class="card"><b>0–100 timer</b>
+  <p class="note">Only try this on a closed road where it’s legal and safe.</p>
+  <div class="row"><button id="zb">Start timer</button><span id="zr" class="v" style="font-size:28px"></span></div></div>
+ <h2>Past trips</h2><ul id="hist"></ul>
+</section>
+
+<section id="p-codes" hidden>
+ <div class="row"><button id="rd">Read codes</button><button id="chk">Used-car check</button><button id="clr">Clear codes</button></div>
+ <div id="err2" class="bad" style="min-height:1.4em"></div>
+ <ul id="dtcs"></ul>
+ <p class="note" id="dtcnote">Read codes to see what the engine computer has stored.</p>
+ <div class="card" id="rep" hidden></div>
+ <div class='card'><b>Mechanic report</b><p class='note'>A summary to show or send to a mechanic, so you can explain the problem clearly.</p><div class='row'><button id='rp'>Share report</button><button id='ask'>Copy question for Claude</button></div><textarea id='rtext' rows='8' readonly hidden></textarea><div id='rmsg' class='note'></div></div>
+ <details class='card'><summary><b>What do the dashboard lights mean?</b></summary><div id='lg'></div></details>
+</section>
+
+<section id="p-svc" hidden>
+ <div class="card"><label class="l">Odometer (km) <input id="odo" type="number" inputmode="numeric" min="0"></label>
+  <p class="note">Enter your dashboard reading once. The app adds the distance you drive while it’s connected.</p></div>
+ <ul id="svcl"></ul>
+ <p class='note'>These are typical intervals. Your car’s owner manual has the final say.</p>
+ <div class='card'><b>Car costs</b><div class='row' style='margin-top:8px'><select id='ct' aria-label='Type'><option>Fuel</option><option>Service</option><option>Repair</option><option>Other</option></select><input id='ca' type='number' inputmode='decimal' placeholder='₱ amount' aria-label='Amount'><button id='cadd'>Add</button></div><div class='l' id='cmon' style='margin-top:10px'></div><div id='cl'></div></div>
+</section>
+</main>
+
+<nav>
+ <button data-t="live" aria-current="page"><svg class='ic' viewBox='0 0 24 24'><path d='m12 14 4-4'/><path d='M3.34 19a10 10 0 1 1 17.32 0'/></svg>Live</button><button data-t="trips"><svg class='ic' viewBox='0 0 24 24'><circle cx='6' cy='19' r='3'/><path d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/><circle cx='18' cy='5' r='3'/></svg>Trips</button><button data-t="codes"><svg class='ic' viewBox='0 0 24 24'><path d='m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3'/><path d='M12 9v4'/><path d='M12 17h.01'/></svg>Codes</button><button data-t="svc"><svg class='ic' viewBox='0 0 24 24'><path d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/></svg>Service</button>
+</nav>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var S={odo:0,price:60,theme:'auto',trips:[],svc:[{n:'Oil change',km:5000,last:0},{n:'Tire rotation',km:10000,last:0},{n:'Air filter',km:15000,last:0},{n:'Brake fluid',km:40000,last:0}]};
+try{var raw=localStorage.getItem('obd2');if(raw)Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem('obd2',JSON.stringify(S))}catch(e){}}
+setInterval(save,30000);
+var U={spd:'kmh',tmp:'c'},tab='live';
+var data={},mode=null,live=false,dev=null,writeC=null,notifyC=null,pending=null,buf='',demoT=null,demoDtc=['P0301','P0420'],lastAlert='';
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+// theme
+var TH=['auto','day','night'],THL={auto:'Auto',day:'Day',night:'Night'};
+function theme(){var r=document.documentElement;if(S.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme==='day'?'light':'dark');$('#th').textContent=THL[S.theme]}
+$('#th').onclick=function(){S.theme=TH[(TH.indexOf(S.theme)+1)%3];theme();save()};theme();
+
+// tabs
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;
+ ['live','trips','codes','svc'].forEach(function(t){$('#p-'+t).hidden=t!==tab});
+ document.querySelectorAll('nav button').forEach(function(x){x.removeAttribute('aria-current')});b.setAttribute('aria-current','page');
+ if(tab==='svc')renderSvc();if(tab==='trips')renderTrip();window.scrollTo(0,0)}});
+
+// tiles
+var TILES=[
+ {k:'cool',l:'Coolant temp',t:1,max:120,opt:[85,100],warn:function(v){return v>105}},
+ {k:'thr',l:'Throttle',u:'%',max:100},
+ {k:'load',l:'Engine load',u:'%',max:100},
+ {k:'fuel',l:'Fuel level',u:'%',max:100,warn:function(v){return v<10}},
+ {k:'iat',l:'Intake air temp',t:1,max:80,opt:[15,45]},
+ {k:'volt',l:'Battery',u:' V',d:1,min:10,max:15,warn:function(v){return v<11.8}},
+ {k:'oil',l:'Oil temp',t:1,max:150,opt:[90,110],warn:function(v){return v>130}},
+ {k:'econ',l:'Fuel use now',u:' L/100',d:1,max:25}
+];
+var seg=$('#seg');for(var i=0;i<28;i++)seg.appendChild(document.createElement('i'));
+TILES.forEach(function(t){var d=document.createElement('div');d.className='tile';d.id='t-'+t.k;d.innerHTML='<div class="l">'+IC(t.k)+t.l+'</div><div class="v">--</div><div class="bar'+(t.opt?' z':'')+'">'+(t.opt?'<u style="left:'+((t.opt[0]-(t.min||0))/(t.max-(t.min||0))*100)+'%;width:'+((t.opt[1]-t.opt[0])/(t.max-(t.min||0))*100)+'%"></u>':'')+'<b></b></div>'+(t.opt?'<div class="ideal"></div>':'');$('#grid').appendChild(d)});
+function tmp(c){return U.tmp==='f'?c*9/5+32:c}
+function fmt(t,v){if(v==null||isNaN(v))return '--';if(t.t)return Math.round(tmp(v))+(U.tmp==='f'?'°F':'°C');return (t.d?v.toFixed(t.d):Math.round(v))+(t.u||'')}
+function dist(km){return U.spd==='mph'?km*0.621371:km}
+function paint(){
+ var s=data.spd;$('#spd').textContent=s==null?'--':Math.round(dist(s));$('#spdu').textContent=U.spd==='mph'?'mph':'km/h';
+ var r=data.rpm;$('#rpm').textContent=r==null?'--':Math.round(r);
+ var lit=r==null?0:Math.min(28,Math.round(r/7000*28)),ch=seg.children;for(var i=0;i<28;i++)ch[i].className=i<lit?'on'+(i>=23?' red':''):'';
+ data.econ=(data.maf!=null&&data.spd>5)?(data.maf/14.7/745*3600)/data.spd*100:null;
+ TILES.forEach(function(t){var v=data[t.k],el=$('#t-'+t.k);el.querySelector('.v').textContent=fmt(t,v);if(t.opt){el.querySelector('.ideal').textContent='Ideal '+Math.round(tmp(t.opt[0]))+'–'+Math.round(tmp(t.opt[1]))+(U.tmp==='f'?'°F':'°C');el.classList.toggle('in',v!=null&&v>=t.opt[0]&&v<=t.opt[1])}
+  el.classList.toggle('warn',v!=null&&!!t.warn&&t.warn(v));
+  var lo=t.min||0,p=v==null?0:Math.max(0,Math.min(1,(v-lo)/(t.max-lo)));el.querySelector('.bar b').style.width=(p*100)+'%'});
+ alerts();renderHealth();if(tab==='trips')renderTrip();
+}
+function status(txt,on){var s=$('#status');s.textContent=txt;s.className=on?'on':''}
+function err(m){$('#err').textContent=m||''}
+function pr(a,b,f){$(a).setAttribute('aria-pressed',f);$(b).setAttribute('aria-pressed',!f)}
+$('#uS').onclick=function(){U.spd='kmh';pr('#uS','#uM',true);paint()};$('#uM').onclick=function(){U.spd='mph';pr('#uS','#uM',false);paint()};
+$('#uC').onclick=function(){U.tmp='c';pr('#uC','#uF',true);paint()};$('#uF').onclick=function(){U.tmp='f';pr('#uC','#uF',false);paint()};
+$('#hudb').onclick=function(){document.body.classList.add('hud')};$('#hero').onclick=function(){document.body.classList.remove('hud')};
+
+// alerts
+function alerts(){var m=[];if(data.cool>105)m.push('Engine is running hot. Pull over safely.');if(data.volt!=null&&data.volt<11.8)m.push('Battery voltage is low.');if(data.fuel!=null&&data.fuel<10)m.push('Fuel is low.');
+ var a=$('#alert'),txt=m.join(' ');a.style.display=txt?'block':'none';a.textContent=txt;
+ if(txt&&txt!==lastAlert&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}lastAlert=txt}
+
+// trip tracking
+var T,z={on:false,ready:false,t0:0};
+function newTrip(){T={dist:0,t:0,idle:0,fuel:0,max:0,hb:0,ha:0,ov:0,last:0,pv:null,over:false,evt:0}}newTrip();
+function tick(){var now=Date.now();if(!T.last){T.last=now;return}var dt=Math.min(2,(now-T.last)/1000);T.last=now;var v=data.spd;if(v==null||dt<=0)return;
+ var km=v/3600*dt;T.dist+=km;S.odo+=km;T.t+=dt;if(v<2)T.idle+=dt;if(v>T.max)T.max=v;
+ if(data.maf!=null)T.fuel+=data.maf/14.7/745*dt;
+ if(T.pv!=null&&dt>.15&&now-T.evt>3000){var a=(v-T.pv)/dt;if(a<-10){T.hb++;T.evt=now}else if(a>9){T.ha++;T.evt=now}}
+ T.pv=v;var o=data.rpm>4500;if(o&&!T.over)T.ov++;T.over=o;zero(v,now)}
+function score(t){var s=100-4*t.hb-3*t.ha-2*t.ov-Math.round(30*(t.t?t.idle/t.t:0));return Math.max(0,Math.min(100,s))}
+function hm(s){s=Math.round(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m+'m '+(s%60)+'s'}
+function renderTrip(){
+ var e=T.dist>.3?T.fuel/T.dist*100:null,cost=T.fuel*(+S.price||0),u=U.spd==='mph'?'mi':'km';
+ $('#sc').textContent=T.t>20?score(T):'--';
+ var st=[['Distance',dist(T.dist).toFixed(1)+' '+u],['Time',hm(T.t)],['Idle',hm(T.idle)],['Top speed',Math.round(dist(T.max))],['Fuel used',T.fuel.toFixed(2)+' L'],['Economy',e==null?'--':e.toFixed(1)+' L/100'],['Cost','₱'+cost.toFixed(0)],['Hard brakes',T.hb],['Hard accel / revs',T.ha+' / '+T.ov]];
+ $('#ts').innerHTML=st.map(function(x){return '<div><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>'}).join('');
+ if(document.activeElement!==$('#price'))$('#price').value=S.price;
+ $('#hist').innerHTML=S.trips.length?S.trips.map(function(t){return '<li><b>'+t.sc+'</b><span class="grow">'+new Date(t.d).toLocaleDateString()+'<br><span class="note">'+t.dist.toFixed(1)+' km, '+hm(t.t)+', ₱'+t.cost.toFixed(0)+'</span></span></li>'}).join(''):'<li class="note">No saved trips yet.</li>'}
+function endTrip(){if(T.dist>.2){S.trips.unshift({d:Date.now(),dist:T.dist,t:T.t,cost:T.fuel*(+S.price||0),sc:score(T)});S.trips=S.trips.slice(0,20)}newTrip();save();renderTrip()}
+$('#endt').onclick=endTrip;$('#price').oninput=function(){S.price=this.value;save()};
+function zero(v,now){if(!z.on)return;if(!z.ready){if(v<=2){z.ready=true;$('#zr').textContent='Go!'}return}
+ if(!z.t0){if(v>2)z.t0=now;return}
+ if(v>=100){$('#zr').textContent=((now-z.t0)/1000).toFixed(1)+' s';z.on=false;$('#zb').textContent='Start timer'}}
+$('#zb').onclick=function(){if(z.on){z.on=false;$('#zr').textContent='';this.textContent='Start timer';return}
+ if(!mode){$('#zr').textContent='Connect first';return}z={on:true,ready:false,t0:0};$('#zr').textContent='Stop the car…';this.textContent='Cancel'};
+
+// service
+function renderSvc(){renderCosts();if(document.activeElement!==$('#odo'))$('#odo').value=Math.round(S.odo);
+ $('#svcl').innerHTML=S.svc.map(function(s,i){var left=s.last+s.km-S.odo,p=Math.max(0,Math.min(1,1-left/s.km));
+  return '<li><span class="grow"><b style="min-width:0">'+s.n+'</b><br><span class="note">'+(WHY[s.n]||'')+'</span><br><span class="note '+(left<0?'bad':'')+'">'+(left<0?Math.round(-left)+' km overdue':'Due in '+Math.round(left)+' km')+'</span><div class="bar"><b style="width:'+(p*100)+'%;background:'+(left<500?'var(--warn)':'var(--accent)')+'"></b></div></span><button data-i="'+i+'">Done</button></li>'}).join('');
+ document.querySelectorAll('#svcl button').forEach(function(b){b.onclick=function(){S.svc[+b.dataset.i].last=S.odo;save();renderSvc()}})}
+$('#odo').oninput=function(){S.odo=+this.value||0;save()};
+
+// Bluetooth LE
+var SVCS=[0xFFF0,0xFFE0,0x18F0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+function onData(txt){buf+=txt;if(buf.indexOf('>')>-1&&pending){var p=pending;pending=null;clearTimeout(p.t);var r=buf.replace('>','');buf='';p.res(r)}}
+function send(cmd,ms){return new Promise(function(res,rej){buf='';var me={res:res};me.t=setTimeout(function(){if(pending===me)pending=null;rej(new Error('timeout'))},ms||3000);pending=me;
+ var b=new TextEncoder().encode(cmd+'\r');var w=writeC.properties.writeWithoutResponse?writeC.writeValueWithoutResponse(b):writeC.writeValue(b);
+ w.catch(function(e){clearTimeout(me.t);if(pending===me)pending=null;rej(e)})})}
+function parsePid(txt,p){var h=txt.toUpperCase().replace(/SEARCHING\.\.\./g,'').replace(/[^0-9A-F]/g,'');var i=h.indexOf('41'+p.cmd.slice(2));if(i<0)return null;
+ var d=(h.slice(i+4).match(/../g)||[]).map(function(x){return parseInt(x,16)});return d.length<p.n?null:p.f(d)}
+var FAST=[{k:'rpm',cmd:'010C',n:2,f:function(d){return (d[0]*256+d[1])/4}},{k:'spd',cmd:'010D',n:1,f:function(d){return d[0]}},{k:'thr',cmd:'0111',n:1,f:function(d){return d[0]*100/255}},{k:'load',cmd:'0104',n:1,f:function(d){return d[0]*100/255}}];
+var SLOW=[{k:'cool',cmd:'0105',n:1,f:function(d){return d[0]-40}},{k:'iat',cmd:'010F',n:1,f:function(d){return d[0]-40}},{k:'fuel',cmd:'012F',n:1,f:function(d){return d[0]*100/255}},{k:'oil',cmd:'015C',n:1,f:function(d){return d[0]-40}},{k:'maf',cmd:'0110',n:2,f:function(d){return (d[0]*256+d[1])/100}}];
+async function connectBLE(){
+ if(!navigator.bluetooth){err('This browser can’t connect to Bluetooth scanners. On Android use Chrome, Edge, Samsung Internet or Opera (not Firefox), or try the demo.');return}
+ try{status('Choose your scanner…');dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS});status('Connecting…');
+  var srv=await dev.gatt.connect(),svc=null;for(var i=0;i<SVCS.length&&!svc;i++){try{svc=await srv.getPrimaryService(SVCS[i])}catch(e){}}
+  if(!svc)throw new Error('This device isn’t a supported OBD scanner (needs Bluetooth LE).');
+  var cs=await svc.getCharacteristics();notifyC=cs.find(function(c){return c.properties.notify||c.properties.indicate});writeC=cs.find(function(c){return c.properties.write||c.properties.writeWithoutResponse});
+  if(!notifyC||!writeC)throw new Error('Scanner doesn’t expose a readable channel.');
+  await notifyC.startNotifications();notifyC.addEventListener('characteristicvaluechanged',function(e){onData(new TextDecoder().decode(e.target.value))});
+  dev.addEventListener('gattserverdisconnected',function(){if(mode==='ble')stop('Scanner disconnected. Tap Connect scanner to retry.')});
+  mode='ble';status('Starting up…');await send('ATZ',4000);
+  var init=['ATE0','ATL0','ATS0','ATH0','ATSP0'];for(var j=0;j<init.length;j++)await send(init[j]);
+  status('Finding the vehicle…');var r=await send('0100',10000);
+  if(/UNABLE|ERROR|NO DATA/i.test(r))throw new Error('Scanner connected, but the vehicle didn’t answer. Turn the ignition on and try again.');
+  live=true;newTrip();status('Connected to '+(dev.name||'scanner'),true);$('#conn').textContent='Disconnect';$('#conn').classList.add('danger');err('');poll();
+ }catch(e){if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect();mode=null;live=false;status('Not connected');err(e&&e.name==='NotFoundError'?'':(/permission|disallow/i.test((e&&e.message)||'')?'Bluetooth is blocked inside this view. Download the app file and open it in Chrome instead.':(e.message||'Couldn’t connect.')))}}
+async function poll(){var n=0;
+ while(live&&mode==='ble'){var list=n%4===0?FAST.concat(SLOW):FAST;
+  for(var i=0;i<list.length&&live;i++){var p=list[i];if(p.bad>=3)continue;
+   try{var v=parsePid(await send(p.cmd),p);if(v==null)p.bad=(p.bad||0)+1;else{p.bad=0;data[p.k]=v;if(p.k==='spd')tick()}}catch(e){p.bad=(p.bad||0)+1}paint()}
+  if(n%4===0&&live){try{var m=(await send('ATRV')).match(/([\d.]+)\s*V/i);if(m)data.volt=+m[1]}catch(e){}paint()}n++}}
+function stop(msg){var was=mode;live=false;mode=null;clearInterval(demoT);if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect();
+ if(was)endTrip();z.on=false;data={};paint();status('Not connected');$('#conn').textContent='Connect scanner';$('#conn').classList.remove('danger');$('#demo').textContent='Try demo';err(msg||'')}
+function demo(){mode='demo';live=true;newTrip();var t=0;status('Demo mode: simulated data',true);$('#demo').textContent='Stop demo';err('');
+ demoT=setInterval(function(){t+=.25;var sp=Math.max(0,55+62*Math.sin(t/7));data.spd=sp;data.rpm=900+sp*28+150*Math.sin(t*3);data.thr=15+sp/4;data.load=25+sp/3;
+  data.cool=Math.min(108,60+t*1.2);data.iat=34;data.fuel=62-t/40;data.volt=14.1;data.oil=Math.min(105,55+t*.9);data.maf=4+sp/6;tick();paint()},250)}
+
+// codes
+var DESC={P0300:'Random misfire',P0301:'Cylinder 1 misfire',P0302:'Cylinder 2 misfire',P0303:'Cylinder 3 misfire',P0304:'Cylinder 4 misfire',P0420:'Catalytic converter efficiency low',P0171:'Fuel mixture too lean',P0172:'Fuel mixture too rich',P0128:'Engine not reaching normal temperature',P0442:'Small fuel vapor leak',P0455:'Large fuel vapor leak',P0113:'Intake air temp sensor high',P0335:'Crankshaft sensor fault'};
+function err2(m){$('#err2').textContent=m||''}
+function showDtc(c,note){codesNow=c;renderCodes(c);$('#dtcnote').textContent=note;renderHealth();return;$('#dtcs').innerHTML=c.map(function(x){return '<li><b>'+x+'</b><span class="grow">'+(DESC[x]||'Search this code with your car’s make and model')+'</span></li>'}).join('');$('#dtcnote').textContent=note}
+function parseDtc(txt){var h=txt.split(/[\r\n]+/).map(function(l){return l.replace(/^\s*[0-9A-F]:/i,'').replace(/[^0-9A-F]/gi,'').toUpperCase()}).filter(function(l){return l.length>3}).join('');
+ var i=h.indexOf('43');if(i<0)return[];var rest=h.slice(i+2);if(rest.length%4===2)rest=rest.slice(2);var out=[];
+ for(var k=0;k+4<=rest.length;k+=4){var c=rest.slice(k,k+4);if(c==='0000')continue;var v=parseInt(c[0],16);out.push('PCBU'[v>>2]+(v&3)+c.slice(1))}return out}
+async function excl(fn){if(mode==='demo')return fn();live=false;await sleep(700);try{return await fn()}finally{live=true;poll()}}
+function needConn(){if(!mode){err2('Connect a scanner or start the demo first.');return true}err2('');return false}
+$('#rd').onclick=async function(){if(needConn())return;
+ try{var c=mode==='demo'?demoDtc:await excl(async function(){return parseDtc(await send('03',6000))});showDtc(c,c.length?c.length+' stored code'+(c.length>1?'s':'')+'.':'No stored codes.')}catch(e){err2('Couldn’t read codes. Try again.')}};
+$('#chk').onclick=async function(){if(needConn())return;
+ try{var r=mode==='demo'?{mil:true,n:2,inc:4,tot:7}:await excl(async function(){
+   var d=parsePid(await send('0101',4000),{cmd:'0101',n:4,f:function(d){return d}});if(!d)throw 0;var inc=0,tot=0;
+   for(var i=0;i<3;i++)if(d[1]>>i&1){tot++;if(d[1]>>(4+i)&1)inc++}for(var j=0;j<8;j++)if(d[2]>>j&1){tot++;if(d[3]>>j&1)inc++}
+   return {mil:!!(d[0]&128),n:d[0]&127,inc:inc,tot:tot}});
+  var flag=r.mil||r.n>0,lowR=r.tot&&r.inc>=Math.ceil(r.tot/2);
+  $('#rep').hidden=false;$('#rep').innerHTML='<b>Used-car check</b><ul><li><span class="grow">Check-engine light</span><b class="'+(r.mil?'bad':'ok')+'">'+(r.mil?'On':'Off')+'</b></li><li><span class="grow">Stored fault codes</span><b class="'+(r.n?'bad':'ok')+'">'+r.n+'</b></li><li><span class="grow">Self-checks not finished</span><b class="'+(lowR?'bad':'ok')+'">'+r.inc+' of '+r.tot+'</b></li></ul><p>'+(flag||lowR?'Worth a closer look. '+(lowR&&!flag?'Many unfinished checks can mean codes were cleared or the battery was disconnected recently.':'Get the codes read before you decide.'):'No obvious red flags from the engine computer.')+'</p><p class="note">This isn’t a full inspection. It doesn’t cover the body, brakes, suspension or transmission.</p>'
+ }catch(e){err2('Couldn’t run the check. Make sure the ignition is on and try again.')}};
+var armed=false;
+$('#clr').onclick=async function(){var b=$('#clr');if(needConn())return;
+ if(!armed){armed=true;b.textContent='Tap again to clear';setTimeout(function(){armed=false;b.textContent='Clear codes'},4000);$('#dtcnote').textContent='Clearing codes also resets the car’s self-checks and turns the check-engine light off. Read the codes first so you don’t lose them.';return}
+ armed=false;b.textContent='Clear codes';
+ try{if(mode==='demo')demoDtc=[];else await excl(function(){return send('04',6000)});showDtc([],'Clear command sent. Read codes again to confirm.')}catch(e){err2('Couldn’t clear codes. Try again.')}};
+
+$('#conn').onclick=function(){if(mode==='ble')stop();else{if(mode==='demo')stop();connectBLE()}};
+$('#demo').onclick=function(){if(mode==='demo')stop();else if(!mode)demo()};
+var SM=220;
+function ticks(max,step,minor,red,lab){var s='',n=Math.round(max/minor);for(var i=0;i<=n;i++){var v=i*minor,mj=Math.abs(v/step-Math.round(v/step))<1e-6,a=(-135+270*v/max)*Math.PI/180,r1=mj?68:74,sn=Math.sin(a),cs=Math.cos(a);s+=`<line x1='${(100+r1*sn).toFixed(1)}' y1='${(100-r1*cs).toFixed(1)}' x2='${(100+82*sn).toFixed(1)}' y2='${(100-82*cs).toFixed(1)}' class='tk${mj?' mj':''}${v>=red?' rd':''}'/>`;if(mj)s+=`<text x='${(100+56*sn).toFixed(1)}' y='${(103-56*cs).toFixed(1)}' class='tl'>${lab(v)}</text>`}return s}
+function ND(id){return `<path id='${id}' class='nd' d='M97 104L100 28L103 104Z'/><circle class='hub' cx='100' cy='100' r='7'/>`}
+function dialS(){SM=U.spd==='mph'?140:220;$('#dS').innerHTML=ticks(SM,20,10,1e9,function(v){return v})+ND('nS')+`<text id='spd' class='big' x='100' y='150'>--</text><text id='spdu' class='u2' x='100' y='166'>${U.spd==='mph'?'mph':'km/h'}</text>`}
+function dialR(){$('#dR').innerHTML=ticks(8,1,.5,6,function(v){return v})+ND('nR')+`<text class='u2' x='100' y='128'>x1000</text><text id='rpm' class='big' x='100' y='150'>--</text><text class='u2' x='100' y='166'>rpm</text>`}
+function needles(){var want=U.spd==='mph'?140:220;if(SM!==want){dialS();$('#spd').textContent=data.spd==null?'--':Math.round(dist(data.spd))}var f=function(v,m){return Math.max(0,Math.min(1,(v||0)/m))};$('#nS').style.transform='rotate('+(-135+270*f(dist(data.spd),SM))+'deg)';$('#nR').style.transform='rotate('+(-135+270*f(data.rpm/1000,8))+'deg)'}
+var codesNow,cm=null,hcLast='',NL=String.fromCharCode(10);
+var WHY={'Oil change':'Keeps the engine from wearing out.','Tire rotation':'Makes tires wear evenly so they last longer.','Air filter':'Lets the engine breathe and saves fuel.','Brake fluid':'Keeps your brakes working when you press hard.','Battery check':'Catches a weak battery before it leaves you stranded.','Coolant flush':'Helps stop the engine from overheating.'};
+[{n:'Battery check',km:20000,last:0},{n:'Coolant flush',km:40000,last:0}].forEach(function(x){if(!S.svc.some(function(s){return s.n===x.n}))S.svc.push(x)});
+var CODES={P0300:{n:'Random misfire',s:2,a:'The engine is stumbling. Drive gently and get it checked soon. If the check-engine light flashes, stop driving.',c:'₱1,500–8,000'},P0420:{n:'Catalytic converter not working well',s:1,a:'Safe to drive for now. Get it checked within a few weeks, since repairs can be costly.',c:'₱3,000–40,000'},P0171:{n:'Engine getting too much air',s:1,a:'Often a small air leak or dirty sensor. Safe for a short time. Get it checked soon.',c:'₱1,000–6,000'},P0172:{n:'Engine getting too much fuel',s:1,a:'Wastes fuel and can damage parts. Get it checked soon.',c:'₱1,000–6,000'},P0128:{n:'Engine slow to warm up',s:0,a:'Often a worn thermostat. Safe to drive. Fix it at your next service.',c:'₱1,500–5,000'},P0442:{n:'Small fuel vapor leak',s:0,a:'Often a loose fuel cap. Tighten it and check again in a few days.',c:'₱0–3,000'},P0455:{n:'Large fuel vapor leak',s:0,a:'Check the fuel cap first. If the code comes back, see a mechanic.',c:'₱0–4,000'},P0113:{n:'Air temperature sensor fault',s:0,a:'Not urgent. Mention it at your next service.',c:'₱500–3,000'},P0335:{n:'Crankshaft sensor fault',s:2,a:'The car may stall or not start. Avoid long trips and get it checked soon.',c:'₱2,000–7,000'}};
+for(var q=1;q<=4;q++)CODES['P030'+q]={n:'Cylinder '+q+' misfire',s:2,a:'One cylinder isn’t firing properly. Drive gently and get it checked soon. If the check-engine light flashes, stop driving.',c:'₱1,000–6,000'};
+var SEV=['Low','Medium','High'];
+function codeInfo(x){return CODES[x]||{n:'Not in this app’s list yet',s:1,a:'Tell a mechanic this exact code, or ask Claude about it with your car’s make and model.',c:'Unknown'}}
+function renderCodes(c){$('#dtcs').innerHTML=c.map(function(x){var i=codeInfo(x);return `<li class='cd'><div><b>${x}</b> <span class='chip s${i.s}'>${SEV[i.s]}</span></div><div class='nm'>${i.n}</div><div class='note'>${i.a}</div><div class='note'>Rough cost guess: ${i.c}</div></li>`}).join('')}
+function health(){if(cm!==mode){cm=mode;codesNow=undefined}var d=data;if(!mode||(d.rpm==null&&d.cool==null&&d.volt==null))return {l:0,t:'Connect your scanner',m:'I’ll check your car and tell you in plain words if anything needs attention.'};
+ var run=d.rpm>400,r=[],lvl=1;function add(l,m){r.push(m);if(l>lvl)lvl=l}
+ if(d.cool>105)add(3,'The engine is too hot. Pull over safely and switch it off.');else if(d.cool>100)add(2,'The engine is running a bit warm. Keep an eye on it.');
+ if(d.volt!=null){if(run){if(d.volt<13)add(2,'The battery isn’t charging well. Have it checked soon.');else if(d.volt>15)add(2,'Charging voltage is too high. Have it checked.')}else if(d.volt<11.8)add(3,'The battery is very weak and may not start the car next time.');else if(d.volt<12.4)add(2,'The battery is getting weak. Have it tested soon.')}
+ if(d.fuel!=null&&d.fuel<10)add(2,'Fuel is low. Refuel soon.');
+ if(codesNow&&codesNow.length){var mx=Math.max.apply(null,codesNow.map(function(x){return codeInfo(x).s}));add(mx>=2?3:2,codesNow.length+' fault code'+(codesNow.length>1?'s':'')+' found. Open the Codes tab to see what to do.')}else if(!codesNow)r.push('Tip: read the fault codes for a fuller check.');
+ if(!r.length)r.push('Nothing worrying in the live readings.');
+ return {l:lvl,t:{1:'Looks healthy',2:'Needs attention soon',3:'Needs attention now'}[lvl],m:r.join(' ')}}
+function renderHealth(){var h=health(),html=`<div class='hc l${h.l}'><span class='dot' aria-hidden='true'></span><div><div class='ht'>${h.t}</div><div class='note'>${h.m}</div></div></div>`;if(html!==hcLast){hcLast=html;$('#hc').innerHTML=html}}
+function report(){var h=health(),L=['Car report from OBD Dash, '+new Date().toLocaleDateString(),'Odometer: '+Math.round(S.odo)+' km','Status: '+h.t+'. '+h.m,'','Readings:'];
+ [['Coolant temp',data.cool,'°C',0],['Oil temp',data.oil,'°C',0],['Battery',data.volt,' V',1],['Fuel level',data.fuel,'%',0],['Engine load',data.load,'%',0],['Engine speed',data.rpm,' rpm',0]].forEach(function(x){if(x[1]!=null)L.push('- '+x[0]+': '+(+x[1]).toFixed(x[3])+x[2])});
+ L.push('','Fault codes: '+(codesNow?(codesNow.length?'':'none'):'not read yet'));(codesNow||[]).forEach(function(x){L.push('- '+x+': '+codeInfo(x).n)});return L.join(NL)}
+function copyTxt(t){var a=$('#rtext');a.hidden=false;a.value=t;a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}$('#rmsg').textContent=ok?'Copied.':'Select the text above and copy it.'}
+$('#rp').onclick=function(){var t=report();if(navigator.share){navigator.share({title:'Car report',text:t}).catch(function(){})}else copyTxt(t)};
+$('#ask').onclick=function(){copyTxt('I know nothing about cars. Please explain this report in simple words, tell me what is urgent, and what to ask a mechanic:'+NL+NL+report());$('#rmsg').textContent='Copied. Paste it into a chat with Claude.'};
+function renderCosts(){var e=S.exp=S.exp||[],now=new Date(),m=0;e.forEach(function(x){var d=new Date(x.d);if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())m+=x.a});$('#cmon').textContent='This month: ₱'+Math.round(m).toLocaleString();
+ $('#cl').innerHTML=e.slice(0,15).map(function(x,i){return `<div class='cr'><span>${x.t} · ${new Date(x.d).toLocaleDateString()}</span><b>₱${Math.round(x.a).toLocaleString()}</b><button data-x='${i}' aria-label='Delete'>✕</button></div>`}).join('')||'<p class="note">No costs yet.</p>';
+ document.querySelectorAll('#cl button').forEach(function(b){b.onclick=function(){S.exp.splice(+b.dataset.x,1);save();renderCosts()}})}
+$('#cadd').onclick=function(){var a=+$('#ca').value;if(!(a>0))return;S.exp=S.exp||[];S.exp.unshift({t:$('#ct').value,a:a,d:Date.now()});$('#ca').value='';save();renderCosts()};
+$('#gl').innerHTML=[['Coolant temp','How hot the engine’s cooling liquid is. Too hot means overheating.'],['Engine speed (rpm)','How fast the engine is spinning.'],['Throttle','How far the gas pedal is pressed.'],['Engine load','How hard the engine is working right now.'],['Fuel level','How much fuel is left in the tank.'],['Intake air temp','Temperature of the air going into the engine.'],['Battery','Electrical health. About 12.4 V is good when the engine is off, and 13.5–14.5 V when it’s running.'],['Oil temp','How hot the engine oil is.'],['Fuel use now','Liters used per 100 km right now. Lower is better.']].map(function(g){return `<div class='lr'><b>${g[0]}</b><div class='note'>${g[1]}</div></div>`}).join('');
+$('#lg').innerHTML=[['r','Oil pressure (oil can)','Stop driving and switch off. Low oil can destroy the engine.'],['r','Engine temperature (thermometer)','Pull over and switch off. Let it cool before opening anything.'],['r','Battery','The car isn’t charging. Go straight to a mechanic, since it may stop soon.'],['r','Brake warning (!)','Check the handbrake is off. If the light stays on, the brakes may be unsafe, so stop and call for help.'],['r','Airbag','The airbags may not work. Get it checked soon.'],['y','Check engine','Solid means get the codes read within days. Flashing means stop driving and get help.'],['y','ABS','Normal braking still works, but anti-lock is off. Drive carefully and get it checked.'],['y','Tire pressure','A tire is low. Check the pressure at your next stop.'],['y','Low fuel','Refuel soon.']].map(function(g){return `<div class='lr'><span class='chip s${g[0]==='r'?2:1}'>${g[0]==='r'?'Red':'Yellow'}</span><b>${g[1]}</b><div class='note'>${g[2]}</div></div>`}).join('');
+function IC(k){var P={cool:"<path d='M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z'/>",thr:"<path d='m12 14 4-4'/><path d='M3.34 19a10 10 0 1 1 17.32 0'/>",load:"<path d='M13 2 3 14h9l-1 8 10-12h-9l1-8z'/>",fuel:"<path d='M3 22h12'/><path d='M4 9h10'/><path d='M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18'/><path d='M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5'/>",iat:"<path d='M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2'/><path d='M9.6 4.6A2 2 0 1 1 11 8H2'/><path d='M12.6 19.4A2 2 0 1 0 14 16H2'/>",volt:"<rect x='2' y='7' width='16' height='10' rx='2'/><path d='M22 11v2'/>",oil:"<path d='M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'/>",econ:"<path d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z'/><path d='M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'/>"};return "<svg class='ic' viewBox='0 0 24 24'>"+(P[k]||'')+"</svg>"}
+paint();
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
